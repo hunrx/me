@@ -4,6 +4,13 @@ tools/
 如何更新内容.md
 assets/js/content.js.bak
 
+# 本地预览与部署打包产物
+/preview/
+/dist/
+/portfolio-deploy.zip
+/build-output.cmd
+assets/img/IMAGE-PROMPTS.md
+
 # 系统杂项
 Thumbs.db
 Desktop.ini

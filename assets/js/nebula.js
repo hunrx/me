@@ -15,6 +15,7 @@
   var ENTER_NEAR_MS = 700; // 进入：近处的方块先停下
   var ENTER_FAR_MS = 1250; // 远处的方块后停下，拉开层次
   var FLASH_MS = 300; // 中心方块每闪一下的时间
+  var OPENING_MS = 5000; // 新文字序幕收束成方块之后，交给星云开场
   var REVEAL_MS = 380; // 炸开之后多久让网站内容出现
   var INTRO_TAIL_MS = 2700; // 炸开之后多久全部落定
   var NAV_FRESH_MS = 10000; // 跳转标记的有效期
@@ -135,7 +136,7 @@
     mode = "static";
   } else {
     // 兜底：开场迟迟没走到「内容出现」那一步，也不能让页面一直空着
-    failsafe = setTimeout(guard, 4000);
+    failsafe = setTimeout(guard, self.o === 0 ? 8000 : 4000);
     root.setAttribute("data-nebula", mode === "enter" ? (enterDir > 0 ? "enter-left" : "enter-right") : mode);
   }
 
@@ -533,7 +534,8 @@
         root.removeAttribute("data-nebula");
         startEnter(enterDir);
       } else {
-        startIntro();
+        if (mode === "intro" && self.o === 0) setTimeout(startIntro, OPENING_MS);
+        else startIntro();
       }
     } catch (err) {
       // 出了任何错都以内容为重：撤标记、撤画布，网站照常可用

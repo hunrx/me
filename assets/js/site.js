@@ -8,6 +8,20 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  function protectImages() {
+    function isImageTarget(target) {
+      return target && target.closest && target.closest("img");
+    }
+    document.addEventListener("contextmenu", function (e) {
+      if (isImageTarget(e.target)) e.preventDefault();
+    }, true);
+    document.addEventListener("dragstart", function (e) {
+      if (isImageTarget(e.target)) e.preventDefault();
+    }, true);
+    $$("img").forEach(function (img) { img.draggable = false; });
+  }
+  protectImages();
+
   function cfg(key, fallback) {
     return typeof SITE !== "undefined" && SITE[key] ? SITE[key] : fallback;
   }
@@ -158,11 +172,18 @@
   /* ------------------------ CONNECT / 社交按钮 ------------------------ */
   function buildConnect() {
     // HTML 里可能残留上次渲染的节点，先清掉再重建，保证事件一定绑上
-    $$(".connect, .social, .social-toast").forEach(function (el) { el.remove(); });
+    $$(".site-brand, .connect, .social, .social-toast").forEach(function (el) { el.remove(); });
 
     var email = cfg("email", "hunr@me.com");
     var wa = cfg("whatsapp", "8613800000000");
     var wx = cfg("wechat", "hunr_design");
+
+    var brand = document.createElement("div");
+    brand.className = "site-brand";
+    brand.setAttribute("aria-label", "漫行不知年 · Years Unmarked");
+    brand.innerHTML = '<span class="site-brand-zh" lang="zh-Hant">漫行不知年</span>' +
+      '<span class="site-brand-en">Years Unmarked</span>';
+    document.body.appendChild(brand);
 
     var btn = document.createElement("button");
     btn.className = "connect";
@@ -426,10 +447,82 @@
     return w <= 620 ? 1 : w <= 980 ? 2 : 3;
   }
 
+  function initGalleryViewer(host) {
+    var viewer = document.createElement("div");
+    viewer.className = "photo-viewer";
+    viewer.hidden = true;
+    viewer.setAttribute("aria-hidden", "true");
+    viewer.innerHTML =
+      '<div class="photo-viewer__backdrop"></div>' +
+      '<figure class="photo-viewer__dialog" role="dialog" aria-modal="true" aria-label="照片大图">' +
+        '<button class="photo-viewer__close" type="button" aria-label="关闭大图">×</button>' +
+        '<img class="photo-viewer__image" alt="" draggable="false">' +
+        '<figcaption class="photo-viewer__caption"></figcaption>' +
+      '</figure>';
+    document.body.appendChild(viewer);
+
+    var image = $(".photo-viewer__image", viewer);
+    var caption = $(".photo-viewer__caption", viewer);
+    var closeButton = $(".photo-viewer__close", viewer);
+    var lastFocus = null;
+    var closeTimer = 0;
+
+    function close() {
+      if (viewer.hidden) return;
+      clearTimeout(closeTimer);
+      viewer.classList.remove("is-open");
+      viewer.setAttribute("aria-hidden", "true");
+      document.documentElement.classList.remove("photo-viewer-open");
+      closeTimer = setTimeout(function () {
+        viewer.hidden = true;
+        image.removeAttribute("src");
+      }, reduced ? 0 : 220);
+      if (lastFocus && lastFocus.isConnected) lastFocus.focus();
+    }
+
+    function open(trigger) {
+      var thumb = $("img", trigger);
+      if (!thumb) return;
+      clearTimeout(closeTimer);
+      lastFocus = trigger;
+      image.src = thumb.currentSrc || thumb.src;
+      image.alt = thumb.alt;
+      caption.textContent = trigger.getAttribute("data-photo-caption") || thumb.alt;
+      viewer.hidden = false;
+      viewer.setAttribute("aria-hidden", "false");
+      document.documentElement.classList.add("photo-viewer-open");
+      window.requestAnimationFrame(function () { viewer.classList.add("is-open"); });
+      closeButton.focus();
+    }
+
+    host.addEventListener("click", function (e) {
+      var trigger = e.target.closest ? e.target.closest(".photo-open") : null;
+      if (!trigger || !host.contains(trigger)) return;
+      e.preventDefault();
+      open(trigger);
+    });
+    viewer.addEventListener("click", function (e) {
+      if (e.target === viewer || e.target.classList.contains("photo-viewer__backdrop") ||
+          (e.target.closest && e.target.closest(".photo-viewer__close"))) close();
+    });
+    viewer.addEventListener("keydown", function (e) {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        closeButton.focus();
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !viewer.hidden) {
+        e.preventDefault();
+        close();
+      }
+    });
+  }
+
   function renderSeries() {
     var host = $("#series");
     if (!host || typeof SERIES === "undefined") return;
-
+    initGalleryViewer(host);
 
     var items = [];
     SERIES.forEach(function (s) {
@@ -454,9 +547,9 @@
           var it = o.it;
           var ratio = GAL_RATIOS[o.i % GAL_RATIOS.length];
           return '<figure class="gal-item">' +
-            '<a href="assets/img/' + it.src + '" target="_blank" rel="noopener" style="aspect-ratio:' + ratio + '">' +
-              '<img src="assets/img/' + it.src + '" alt="' + it.title + " 第 " + (it.k + 1) + ' 张" loading="lazy" decoding="async">' +
-            "</a>" +
+            '<button class="photo-open" type="button" aria-label="打开大图：' + it.title + '，第 ' + (it.k + 1) + ' 张" data-photo-caption="' + it.title + ' · ' + it.year + ' · ' + (it.k + 1) + '/3" style="aspect-ratio:' + ratio + '">' +
+              '<img src="assets/img/' + it.src + '" alt="' + it.title + " 第 " + (it.k + 1) + ' 张" loading="lazy" decoding="async" draggable="false">' +
+            "</button>" +
             '<figcaption class="gal-cap">' + it.title + " · " + it.year + "</figcaption>" +
           "</figure>";
         }).join("") + "</div>";
@@ -562,7 +655,17 @@
     function apply(l) {
       $$("[data-zh]", lede).forEach(function (el) {
         var v = el.getAttribute(l === "en" ? "data-en" : "data-zh");
-        if (v) el.textContent = v;
+        if (!v) return;
+        el.textContent = v;
+        if (l !== "zh" || !el.classList.contains("line")) return;
+        var pieces = v.match(/[^，。；？！]+[，。；？！]?/g) || [v];
+        el.textContent = "";
+        pieces.forEach(function (piece) {
+          var part = document.createElement("span");
+          part.className = "lede-phrase";
+          part.textContent = piece;
+          el.appendChild(part);
+        });
       });
       document.documentElement.lang = l === "en" ? "en" : "zh-CN";
       btn.setAttribute("aria-label", l === "en" ? "切换为中文" : "Switch to English");

@@ -41,6 +41,14 @@ html[data-nebula="intro"],
 html[data-nebula="pending"] {
   overflow: hidden;
 }
+html[data-nebula="intro"] .site-brand,
+html[data-nebula="intro"] .connect,
+html[data-nebula="intro"] .nav,
+html[data-nebula="intro"] .social,
+html[data-nebula="intro"] .cursor-dot {
+  opacity: 0 !important;
+  pointer-events: none;
+}
 html[data-nebula="intro"] .page,
 html[data-nebula="intro"] .chrome,
 html[data-nebula="intro"] .bottom-fade {

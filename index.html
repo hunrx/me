@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hunr — 建筑师 / 摄影师 / 作者</title>
-<meta name="description" content="Hunr（李），建筑师、摄影师、作者。探索空间、技术与感知的交界。">
+<meta name="description" content="HUN，建筑师、摄影师、作者。探索空间、技术与感知的交界。">
 <meta name="theme-color" content="#0a0a0a">
 <meta property="og:title" content="Hunr — 建筑师 / 摄影师 / 作者">
 <meta property="og:description" content="探索空间、技术与感知的交界。">
@@ -14,8 +14,19 @@
 <script src="assets/js/nebula.js"></script>
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/nebula.css">
+<link rel="stylesheet" href="assets/css/opening.css">
 </head>
 <body class="home">
+
+<div class="opening" id="opening" aria-hidden="true">
+  <div class="opening-title" id="opening-title" lang="zh-Hant">
+    <span class="opening-char">漫</span><span class="opening-char">行</span><span class="opening-char">無</span><span class="opening-char">歸</span><span class="opening-char">期</span><span class="opening-caret" id="opening-caret"></span>
+  </div>
+  <div class="opening-year" aria-hidden="true">
+    <div class="opening-year-window"><div class="opening-year-track" id="opening-year-track"></div></div>
+  </div>
+  <div class="opening-core" aria-hidden="true"></div>
+</div>
 
 <div class="glow" aria-hidden="true"></div>
 <div class="vignette" aria-hidden="true"></div>
@@ -23,17 +34,13 @@
 
 <div class="chrome" aria-hidden="true">
   <span class="in recwrap"><span class="rec"></span><span class="clock" id="clock">--:--:--</span></span>
-  <span class="in meta">
-    <span class="loc" id="loc">深圳</span>
-    <span class="loc-en">Shenzhen</span>
-  </span>
 </div>
 
 <main class="page page--home">
-  <h1 class="vh">Hunr（李）— 建筑师 / 摄影师 / 作者</h1>
+  <h1 class="vh">HUN — 建筑师 / 摄影师 / 作者</h1>
 
   <p class="lede" id="lede">
-    <span class="s lead-line" style="--i:0"><span class="name" data-zh="李" data-en="Hunr.">李</span> <span class="role" data-zh="建筑师 / 摄影师 / 作者" data-en="Architect / Photographer / Writer">建筑师 / 摄影师 / 作者</span><button class="lang-btn" type="button" aria-label="切换中英文"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8.5L12 4l7 4.5V21"/><path d="M9.5 21v-5.5h5V21"/><path d="M9.5 11h5"/></svg></button></span>
+    <span class="s lead-line" style="--i:0"><span class="name" data-zh="HUN" data-en="HUN">HUN</span> <span class="role" data-zh="建筑师 / 摄影师 / 作者" data-en="Architect / Photographer / Writer">建筑师 / 摄影师 / 作者</span><button class="lang-btn" type="button" aria-label="切换中英文"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12"/><path d="M8 3v2"/><path d="M14 5c-.6 4.2-3.4 7.3-8 9"/><path d="M5 8c1.1 2 2.8 3.5 5.2 4.5"/><path d="m14 20 3.2-8 3.2 8"/><path d="M15.1 17h4.3"/></svg></button></span>
     <span class="s line" style="--i:1" data-zh="探索空间、技术与感知的交界。" data-en="Exploring the intersection of space, technology and perception.">探索空间、技术与感知的交界。</span>
     <span class="s line" style="--i:2" data-zh="对新鲜事物保持不知足的好奇，对设计细节保有近乎固执的耐心。" data-en="Insatiably curious about the new, stubbornly patient with detail.">对新鲜事物保持不知足的好奇，对设计细节保有近乎固执的耐心。</span>
     <span class="s line" style="--i:3" data-zh="相信好的设计既有清晰的逻辑，也有微妙的情绪；" data-en="I believe good design holds clear logic and subtle emotion;">相信好的设计既有清晰的逻辑，也有微妙的情绪；</span>
@@ -44,16 +51,16 @@
   <!-- 一行黑白流动影像 -->
   <section class="flow" aria-label="影像流">
     <div class="flow-row" data-speed="86">
-      <figure class="flow-item"><img src="assets/img/show-1.jpg" alt="" loading="lazy" decoding="async"></figure>
-      <figure class="flow-item"><img src="assets/img/show-2.jpg" alt="" loading="lazy" decoding="async"></figure>
-      <figure class="flow-item"><img src="assets/img/show-3.jpg" alt="" loading="lazy" decoding="async"></figure>
-      <figure class="flow-item"><img src="assets/img/show-4.jpg" alt="" loading="lazy" decoding="async"></figure>
-      <figure class="flow-item"><img src="assets/img/show-5.jpg" alt="" loading="lazy" decoding="async"></figure>
-      <figure class="flow-item"><img src="assets/img/show-6.jpg" alt="" loading="lazy" decoding="async"></figure>
-      <figure class="flow-item"><img src="assets/img/show-1.jpg" alt="" loading="lazy" decoding="async"></figure>
-      <figure class="flow-item"><img src="assets/img/show-3.jpg" alt="" loading="lazy" decoding="async"></figure>
-      <figure class="flow-item"><img src="assets/img/show-5.jpg" alt="" loading="lazy" decoding="async"></figure>
-      <figure class="flow-item"><img src="assets/img/show-2.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/china-04-shenzhen-rain.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/design-01-shenzhen-atrium.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/china-05-shanghai-lane.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/design-02-transit-retail.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/china-06-chengdu-morning.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/china-07-chongqing-stairs.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/design-03-hotel-lobby.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/china-11-guangzhou-arcade.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/design-04-cultural-court.jpg" alt="" loading="lazy" decoding="async"></figure>
+      <figure class="flow-item"><img src="assets/img/china-10-beijing-hutong.jpg" alt="" loading="lazy" decoding="async"></figure>
     </div>
   </section>
 
@@ -64,6 +71,7 @@
 <nav id="nav"></nav>
 
 <script src="assets/js/content.js"></script>
+<script src="assets/js/opening.js"></script>
 <script src="assets/js/site.js"></script>
 </body>
 </html>
