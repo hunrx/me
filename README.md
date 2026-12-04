@@ -4,7 +4,7 @@
 
 纯静态站点（HTML + CSS + 原生 JS），无构建步骤，任何静态托管都能直接部署。
 
-线上地址：https://hunrx.github.io/my-pages-site/
+线上地址：https://hunrx.github.io/me/
 
 ## 本地预览
 
@@ -20,7 +20,7 @@
 
 ## 发布
 
-仓库：https://github.com/hunrx/my-pages-site
+仓库：https://github.com/hunrx/me
 托管：GitHub Pages，源为 `main` 分支根目录（仓库 Settings → Pages 已配置）。
 
 改完内容后：
@@ -43,3 +43,28 @@
     assets/img/         图片
 
 `tools/`、`启动编辑器.bat`、`如何更新内容.md` 为本地工具，已在 `.gitignore` 中排除，不会上传。
+
+## 导航 dock
+
+底部一行文字，不画框、不垫底色，靠底部的 `.bottom-fade` 保证在图片上也读得清。
+当前页的标签加粗加深并带投影，下面那条线由 `site.js` 的 `positionInk()` 定位：
+宽度 1px，用 `translate3d` + `scaleX` 拉伸到标签宽度；从上一页跳过来时会从上一个
+标签滑到当前标签（位置存在 sessionStorage 的 `dock.at`）。
+
+## 动效与性能
+
+流畅度优先于装饰。改样式时守这几条，否则会重新变卡：
+
+- 不要给全屏固定层加 `mix-blend-mode`（颗粒层、光晕、自定义光标都曾用，已去掉）。
+  混合模式会让整个视口每帧重新混合，是滚动和移动鼠标时最大的开销。
+- 不要让 `mask-image` 盖住正在做位移动画的层。首页影像带的两侧渐隐已改成两个渐变遮罩元素。
+- 导航指示线只用 `transform`，不做 `width` / `left` 动画。
+- 背景方块画布（`nebula.js`）分辨率固定 1.5 倍；开场和横移结束后**画完一帧就停**，
+  落定后主线程不再有 rAF 循环。改窗口或切主题时用 `paintIdle()` 补一帧。
+- 手机（≤720px）关掉颗粒层的位移动画。
+- 时钟每秒只改两段文本节点，不重建 `innerHTML`。
+- `body` 上不要做 `filter` 过渡，等于让整页重新光栅化。
+- 列表/照片的入场靠 IntersectionObserver；直接跳到底时中间元素从没进过视口，
+  由 `sweepReveal()` 在滚动停止后补一次扫描（不要放进滚动帧里，会强制布局）。
+
+

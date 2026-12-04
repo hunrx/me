@@ -46,12 +46,12 @@
       'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[key] + "</svg>";
   }
 
-  /* ------------------------------ 导航 ------------------------------ */
+  /* ------------------------------ 导航 dock ------------------------------ */
   var NAV = [
-    { href: "index.html", key: "home", label: "首页", icon: "home" },
-    { href: "photography.html", key: "photos", label: "摄影", icon: "photos" },
-    { href: "blog.html", key: "blog", label: "博客", icon: "blog" },
-    { href: "work.html", key: "work", label: "工作", icon: "work" }
+    { href: "index.html", key: "home", label: "首页" },
+    { href: "photography.html", key: "photos", label: "摄影" },
+    { href: "blog.html", key: "blog", label: "博客" },
+    { href: "work.html", key: "work", label: "工作" }
   ];
 
   function currentKey() {
@@ -63,6 +63,49 @@
     return "";
   }
 
+  /* 把那条线摆到当前页的标签下面。
+     线是 1px 宽 + scaleX 拉伸，只走合成层，不触发排版。
+     从上一页过来时，线会从上一个标签滑到当前标签。 */
+  function positionInk() {
+    var host = $("#nav");
+    if (!host) return;
+    var ink = $(".dock-ink", host);
+    if (!ink) return;
+    var items = $$(".dock-item", host);
+    var cur = -1;
+    items.forEach(function (el, i) {
+      if (el.getAttribute("aria-current") === "page") cur = i;
+    });
+    if (cur < 0) { ink.style.opacity = "0"; return; }
+
+    var hr = host.getBoundingClientRect();
+    function tf(i) {
+      var r = items[i].getBoundingClientRect();
+      var x = r.left - hr.left - host.clientLeft;
+      // 两端各留 2px，线比文字略短一点才不显得压字
+      return "translate3d(" + (x + 2).toFixed(2) + "px,0,0) scaleX(" +
+        Math.max(0, r.width - 4).toFixed(2) + ")";
+    }
+
+    var prev = -1;
+    try { prev = parseInt(sessionStorage.getItem("dock.at"), 10); } catch (e) {}
+    if (prev >= 0 && prev !== cur && items[prev]) {
+      // 先无过渡地落到上一页的位置，再放开过渡滑过来
+      ink.style.transition = "none";
+      ink.style.transform = tf(prev);
+      void ink.offsetWidth;
+      ink.style.transition = "";
+      requestAnimationFrame(function () {
+        ink.style.transform = tf(cur);
+        host.classList.add("ink-ready");
+      });
+    } else {
+      ink.style.transform = tf(cur);
+      host.classList.add("ink-ready");
+    }
+    try { sessionStorage.setItem("dock.at", String(cur)); } catch (e) {}
+  }
+
   function buildNav() {
     var host = $("#nav");
     if (!host) return;
@@ -72,18 +115,18 @@
       blog: typeof POSTS !== "undefined" ? POSTS.length : 0,
       work: typeof PROJECTS !== "undefined" ? PROJECTS.length : 0
     };
-    var html = "";
+    var html = '<span class="dock-ink" aria-hidden="true"></span>';
     NAV.forEach(function (n) {
-      var num = counts[n.key] ? " " + pad2(counts[n.key]) : "";
-      html += '<a class="nav-btn" href="' + n.href + '"' +
+      var num = counts[n.key] ? '<span class="n">' + pad2(counts[n.key]) + "</span>" : "";
+      html += '<a class="dock-item" href="' + n.href + '"' +
         (n.key === cur ? ' aria-current="page"' : "") +
-        ' aria-label="' + n.label + (counts[n.key] ? " " + counts[n.key] : "") + '">' + svg(n.icon) +
-        '<span class="tip">' + n.label + num + "</span></a>";
+        ' aria-label="' + n.label + (counts[n.key] ? " " + counts[n.key] : "") + '">' +
+        "<span>" + n.label + "</span>" + num + "</a>";
     });
-    html += '<button class="nav-btn theme-btn" type="button" aria-label="切换明暗">' +
+    html += '<span class="dock-sep" aria-hidden="true"></span>';
+    html += '<button class="dock-theme" type="button" aria-label="切换明暗">' +
       '<span class="sun">' + svg("sun") + "</span>" +
-      '<span class="moon">' + svg("moon") + "</span>" +
-      '<span class="tip">明暗</span></button>';
+      '<span class="moon">' + svg("moon") + "</span></button>";
     host.className = "nav";
     host.setAttribute("aria-label", "主导航");
     host.innerHTML = html;
@@ -97,10 +140,19 @@
 
     buildConnect();
 
-    $(".theme-btn", host).addEventListener("click", function () {
+    $(".dock-theme", host).addEventListener("click", function () {
       var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
       applyTheme(next);
     });
+
+    positionInk();
+    var rt = 0;
+    window.addEventListener("resize", function () {
+      clearTimeout(rt);
+      rt = setTimeout(positionInk, 120);
+    }, { passive: true });
+    // 字体晚到会改变标签宽度，加载完再量一次
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(positionInk);
   }
 
   /* ------------------------ CONNECT / 社交按钮 ------------------------ */
@@ -198,9 +250,18 @@
   function initClock() {
     var el = $("#clock");
     if (!el) return;
+    // 只改两段文本节点，不再每秒重建 innerHTML
+    var main = document.createTextNode("--:--");
+    var sec = document.createElement("span");
+    sec.className = "sec";
+    el.textContent = "";
+    el.appendChild(main);
+    el.appendChild(sec);
     function tick() {
+      if (document.hidden) return;
       var t = clockParts();
-      el.innerHTML = t.h + ":" + t.m + '<span class="sec">:' + t.s + "</span>";
+      if (main.nodeValue !== t.h + ":" + t.m) main.nodeValue = t.h + ":" + t.m;
+      sec.textContent = ":" + t.s;
     }
     tick();
     setInterval(tick, 1000);
@@ -299,6 +360,17 @@
 
   /* --------------------------- 滚动入场 --------------------------- */
   var io = null;
+  var sweepTimer = 0;
+
+  /* 刷新后恢复滚动位置、或直接从中段进来时，已经越过视口的元素
+     IntersectionObserver 不会再报，它们会一直停在 opacity:0，
+     页面上就留下一大片空白。这里补一次扫描把它们放出来。 */
+  function sweepReveal() {
+    $$(".row:not(.in), .fade-up:not(.in), .gal-item:not(.in)").forEach(function (el) {
+      if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add("in");
+    });
+  }
+
   function observeReveal() {
     if (!("IntersectionObserver" in window)) {
       $$(".row, .fade-up, .gal-item").forEach(function (el) { el.classList.add("in"); });
@@ -318,6 +390,8 @@
       el.style.transitionDelay = Math.min(i, 8) * 55 + "ms";
       io.observe(el);
     });
+    clearTimeout(sweepTimer);
+    sweepTimer = setTimeout(sweepReveal, 480);
   }
 
   /* --------------------------- 折叠面板 --------------------------- */
@@ -526,6 +600,7 @@
 
     var mx = -80, my = -80, dx = -80, dy = -80, gx = -80, gy = -80, moved = false;
     var lastX = -999, lastY = -999, running = false;
+    var cs = 1; // 当前缩放（悬到可点元素上放大）
     var root = document.documentElement;
     var pressTimer = 0;
 
@@ -568,8 +643,9 @@
 
       if (Math.abs(dx - lastX) > 0.05 || Math.abs(dy - lastY) > 0.05) {
         lastX = dx; lastY = dy;
-        dot.style.setProperty("--cx", dx + "px");
-        dot.style.setProperty("--cy", dy + "px");
+        // 直接写 transform，不再走自定义属性（那会每帧触发一次样式重算）
+        dot.style.transform =
+          "translate3d(" + dx + "px," + dy + "px,0) translate(-50%,-50%) scale(" + cs + ")";
         // 元素中心始终对准指针，中间的缺口才会落在核心方块上
         hLine.style.transform = "translate3d(" + (dx - vw) + "px," + dy + "px,0)";
         vLine.style.transform = "translate3d(" + dx + "px," + (dy - vh) + "px,0)";
@@ -630,8 +706,11 @@
 
     document.addEventListener("pointerover", function (e) {
       var t = e.target && e.target.closest ? e.target.closest("a, button, .row-head") : null;
-      dot.style.setProperty("--cs", t ? "1.6" : "1");
-    });
+      var next = t ? 1.6 : 1;
+      if (next === cs) return;
+      cs = next;
+      if (!running) paint(); // 指针没在动时也要立刻反映缩放
+    }, { passive: true });
 
     // 按下：实心方块 → 空心方块
     document.addEventListener("pointerdown", function (e) {
@@ -690,6 +769,17 @@
     initCursor();
     initLang();
     observeReveal();
+    // 从 bfcache 回来时页面是原样恢复的，补一次扫描，别让被跳过的元素留在隐形状态
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted) sweepReveal();
+    });
+    // 拖滚动条直接跳到底：中间那些元素从没进过视口，IO 不会报。
+    // 只在滚动停下来后扫一次，不在滚动过程中逐帧量尺寸。
+    var scrollTimer = 0;
+    window.addEventListener("scroll", function () {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(sweepReveal, 140);
+    }, { passive: true });
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);

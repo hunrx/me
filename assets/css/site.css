@@ -19,7 +19,7 @@
   --red: #ff3b30;
   --shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.7);
   --vignette: rgba(0, 0, 0, 0.55);
-  --grain-opacity: 0.05;
+  --grain-opacity: 0.035;
 
   --sans: "Inter", "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI",
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
@@ -47,7 +47,7 @@
   --red: #e02b20;
   --shadow: 0 16px 44px -14px rgba(0, 0, 0, 0.24);
   --vignette: rgba(120, 105, 85, 0.06);
-  --grain-opacity: 0.03;
+  --grain-opacity: 0.025;
 }
 
 /* ---------- reset ---------- */
@@ -74,10 +74,9 @@ body {
   letter-spacing: 0.006em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
   overflow-x: hidden;
   transition: background-color 0.5s var(--ease), color 0.5s var(--ease),
-    opacity 0.32s var(--ease), filter 0.32s var(--ease);
+    opacity 0.32s var(--ease);
 }
 /* 页面离场（body.is-leaving）的过渡在 nebula.css 里：正文横移、界面淡出 */
 img {
@@ -113,15 +112,17 @@ button {
 }
 
 /* ---------- atmosphere ---------- */
+/* 颗粒层不再用 mix-blend-mode：混合模式会让整个视口每帧重新混合，
+   是滚动和移动鼠标时最大的开销来源。改成普通透明叠加，视觉几乎一致。 */
 .grain {
   position: fixed;
-  inset: -50%;
+  inset: -12%;
   z-index: 3;
   pointer-events: none;
   opacity: var(--grain-opacity);
-  mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grainShift 8s steps(6) infinite;
+  will-change: transform;
 }
 @keyframes grainShift {
   0%,
@@ -861,26 +862,28 @@ button {
 .foot a:hover {
   color: var(--fg);
 }
+/* 摄影页下面接的是一整片影像，再压一条横线会像一条走错位置的线，去掉 */
+.page--gallery .foot {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 56px;
+}
 
-/* ---------- 底部图标（无 dock） ---------- */
+/* ---------- 底部文字 dock ---------- */
+/* 不画框、不垫底色：只有文字和那条会滑动的指示线。
+   底部的 .bottom-fade 负责让文字在任何内容上都读得清。 */
 .nav {
   position: fixed;
   left: 50%;
-  bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   z-index: 60;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 22px;
-  padding: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transform: translate(-50%, 22px);
+  gap: 32px;
+  padding: 6px 0 8px;
+  transform: translate(-50%, 18px);
   opacity: 0;
-  animation: navIn 0.95s var(--spring) 0.35s forwards;
+  animation: navIn 0.8s var(--ease) 0.3s forwards;
 }
 @keyframes navIn {
   to {
@@ -888,96 +891,100 @@ button {
     opacity: 1;
   }
 }
-.nav-btn {
+/* 滑动的那条线：宽度只有 1px，靠 scaleX 拉伸，永远不触发排版 */
+.dock-ink {
+  position: absolute;
+  left: 0;
+  bottom: 5px;
+  width: 1px;
+  height: 1.5px;
+  background: var(--fg);
+  transform-origin: 0 50%;
+  transform: translate3d(0, 0, 0) scaleX(0);
+  transition: transform 0.5s var(--ease), opacity 0.25s var(--ease);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.nav.ink-ready .dock-ink {
+  opacity: 1;
+}
+
+.dock-item {
   position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex: none;
+  white-space: nowrap;
+  padding: 2px 0;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  line-height: 1.2;
+  color: var(--muted);
+  transition: color 0.3s var(--ease), text-shadow 0.35s var(--ease),
+    transform 0.4s var(--ease);
+}
+.dock-item .n {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+}
+.dock-item:hover {
+  color: var(--fg);
+  transform: translateY(-1px);
+}
+/* 当前页：加深 + 投影，和其余标签拉开 */
+.dock-item[aria-current="page"] {
+  color: var(--fg);
+  transform: translateY(-1px);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--fg) 34%, transparent),
+    0 0 2px color-mix(in srgb, var(--fg) 26%, transparent);
+}
+.dock-item:focus-visible {
+  outline: 1px solid var(--line-strong);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.dock-sep {
+  width: 1px;
+  height: 13px;
+  background: var(--line-strong);
+}
+.dock-theme {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 0;
-  color: var(--dim);
-  transition: color 0.35s var(--ease), transform 0.45s var(--spring);
-}
-.nav-btn svg {
   width: 22px;
   height: 22px;
-  display: block;
-  overflow: visible;
-  filter: drop-shadow(0 1px 5px rgba(0, 0, 0, 0.55));
+  color: var(--dim);
+  transition: color 0.3s var(--ease), transform 0.4s var(--spring);
 }
-[data-theme="light"] .nav-btn svg {
-  filter: drop-shadow(0 1px 5px rgba(255, 255, 255, 0.9));
-}
-.nav-btn:hover {
+.dock-theme:hover {
   color: var(--fg);
-  transform: translateY(-3px);
+  transform: rotate(-12deg);
 }
-.nav-btn:active {
-  transform: scale(0.9);
-}
-.nav-btn[aria-current="page"] {
-  color: var(--fg);
-}
-.nav-btn[aria-current="page"]::after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  left: 50%;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--red);
-  transform: translateX(-50%);
-  animation: dotIn 0.5s var(--spring) both;
-}
-@keyframes dotIn {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) scale(0);
-  }
-}
-.nav-sep {
-  display: none;
-}
-/* tooltip */
-.tip {
-  position: absolute;
-  bottom: calc(100% + 9px);
-  left: 50%;
-  padding: 4px 9px;
-  border-radius: 6px;
-  background: var(--fg);
-  color: var(--bg);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  opacity: 0;
-  transform: translate(-50%, 4px) scale(0.94);
-  transform-origin: bottom center;
-  transition: opacity 0.28s var(--ease), transform 0.34s var(--spring);
-  pointer-events: none;
-}
-.nav-btn:hover .tip,
-.nav-btn:focus-visible .tip {
-  opacity: 1;
-  transform: translate(-50%, 0) scale(1);
-}
-.nav-btn:focus-visible {
+.dock-theme:focus-visible {
   outline: 1px solid var(--line-strong);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  border-radius: 4px;
 }
-.theme-btn span {
-  display: grid;
-  place-items: center;
+.dock-theme svg {
+  width: 15px;
+  height: 15px;
+  display: block;
 }
-.theme-btn .moon {
+.dock-theme .moon {
   display: none;
 }
-[data-theme="light"] .theme-btn .moon {
-  display: grid;
+[data-theme="light"] .dock-theme .moon {
+  display: block;
 }
-[data-theme="light"] .theme-btn .sun {
+[data-theme="light"] .dock-theme .sun {
   display: none;
 }
 
@@ -1050,13 +1057,6 @@ button {
   .strip {
     grid-template-columns: repeat(3, 1fr);
     gap: 6px;
-  }
-  .tip {
-    display: none;
-  }
-  .nav-btn {
-    width: 44px;
-    height: 44px;
   }
   .ph {
     margin-bottom: 40px;
@@ -1151,28 +1151,26 @@ button {
   width: 100vw;
   margin: clamp(38px, 5.5vh, 70px) 0 0 calc(50% - 50vw);
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.18) 5%,
-    rgba(0, 0, 0, 0.55) 11%,
-    #000 19%,
-    #000 81%,
-    rgba(0, 0, 0, 0.55) 89%,
-    rgba(0, 0, 0, 0.18) 95%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.18) 5%,
-    rgba(0, 0, 0, 0.55) 11%,
-    #000 19%,
-    #000 81%,
-    rgba(0, 0, 0, 0.55) 89%,
-    rgba(0, 0, 0, 0.18) 95%,
-    transparent 100%
-  );
+}
+/* 两侧渐隐用两块渐变盖住，不用 mask：
+   mask 会让里面那条一直在动的影像带每帧重新蒙版，是滚动时的主要卡顿源之一 */
+.flow::before,
+.flow::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 15%;
+  z-index: 2;
+  pointer-events: none;
+}
+.flow::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--bg) 0%, transparent 100%);
+}
+.flow::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--bg) 0%, transparent 100%);
 }
 .flow-row {
   display: flex;
@@ -1255,31 +1253,31 @@ button {
   body,
   a,
   button,
-  .nav-btn,
-  .row-head,
-  .theme-btn {
+  .dock-item,
+  .dock-theme,
+  .row-head {
     cursor: none;
   }
 }
 
+/* 光晕：原本是 blur + screen 混合，每帧都要整屏重混。
+   改成一张柔和的径向渐变，不做滤镜、不做混合。 */
 .glow {
   position: fixed;
   left: 0;
   top: 0;
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
   border-radius: 50%;
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(
     circle,
-    rgba(240, 240, 240, 0.3) 0%,
-    rgba(198, 198, 198, 0.11) 40%,
-    rgba(255, 255, 255, 0) 70%
+    rgba(240, 240, 240, 0.2) 0%,
+    rgba(198, 198, 198, 0.07) 34%,
+    rgba(255, 255, 255, 0) 66%
   );
-  filter: blur(12px);
-  mix-blend-mode: screen;
   opacity: 0;
   transition: opacity 0.7s var(--ease);
   will-change: transform;
@@ -1290,11 +1288,10 @@ html.cursor-active .glow {
 [data-theme="light"] .glow {
   background: radial-gradient(
     circle,
-    rgba(52, 52, 52, 0.26) 0%,
-    rgba(80, 80, 80, 0.1) 40%,
-    rgba(0, 0, 0, 0) 70%
+    rgba(52, 52, 52, 0.18) 0%,
+    rgba(80, 80, 80, 0.06) 34%,
+    rgba(0, 0, 0, 0) 66%
   );
-  mix-blend-mode: multiply;
 }
 
 .cursor-dot {
@@ -1304,11 +1301,10 @@ html.cursor-active .glow {
   width: 10px;
   height: 10px;
   border-radius: 0;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px #fff;
+  background: var(--fg);
+  box-shadow: 0 0 0 1px var(--bg), 0 0 8px rgba(0, 0, 0, 0.28);
   pointer-events: none;
   z-index: 9999;
-  mix-blend-mode: difference;
   opacity: 0;
   transform: translate3d(var(--cx, -80px), var(--cy, -80px), 0) translate(-50%, -50%)
     scale(var(--cs, 1));
@@ -1321,6 +1317,7 @@ html.cursor-active .cursor-dot {
 /* 按下时由实心方块变空心方块 */
 .cursor-dot.is-press {
   background: transparent;
+  box-shadow: 0 0 0 1px var(--fg);
 }
 
 /* 从方块中心向四边延伸的十字细线 */
@@ -1328,10 +1325,9 @@ html.cursor-active .cursor-dot {
   position: fixed;
   left: 0;
   top: 0;
-  background: #fff;
+  background: var(--line-strong);
   pointer-events: none;
   z-index: 9997;
-  mix-blend-mode: difference;
   opacity: 0;
   transition: opacity 0.45s var(--ease);
   will-change: transform;
@@ -1353,7 +1349,7 @@ html.cursor-active .cursor-dot {
   mask-image: linear-gradient(180deg, #000 0, #000 calc(50% - 13px), transparent calc(50% - 13px), transparent calc(50% + 13px), #000 calc(50% + 13px));
 }
 html.cursor-active .cross {
-  opacity: 0.4;
+  opacity: 1;
 }
 
 .ripple {
@@ -1364,10 +1360,9 @@ html.cursor-active .cross {
   height: 30px;
   margin: -15px 0 0 -15px;
   border-radius: 0;
-  border: 1px solid #fff;
+  border: 1px solid var(--line-strong);
   pointer-events: none;
   z-index: 9998;
-  mix-blend-mode: difference;
   opacity: 0;
 }
 
@@ -1421,22 +1416,25 @@ html.cursor-active .cross {
 
 @media (max-width: 720px) {
   .nav {
-    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-    gap: 18px;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    gap: 22px;
   }
-  .nav-btn {
-    width: 38px;
-    height: 38px;
+  .dock-item {
+    font-size: 12.5px;
+    letter-spacing: 0.08em;
   }
-  .nav-btn svg {
-    width: 21px;
-    height: 21px;
+  .dock-ink {
+    bottom: 4px;
   }
   .connect {
     top: 21px;
     font-size: 9px;
     letter-spacing: 0.3em;
     text-indent: 0.3em;
+  }
+  /* 手机上没有独立显卡可用，颗粒的位移动画省掉，纹理留着 */
+  .grain {
+    animation: none;
   }
 }
 

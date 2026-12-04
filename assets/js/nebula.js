@@ -155,11 +155,14 @@
       q.g = Math.round(pal.far + (pal.near - pal.far) * Math.pow(q.d, 0.75));
     }
     if (state === "static") paintStatic();
+    else if (state === "idle") paintIdle();
   }
 
   /* ------------------------------ 画布与落点 ------------------------------ */
   function fit() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    // 画布只放大到 1.5 倍：方块只有 4px，再高的倍率肉眼看不出差别，
+    // 但填充量会翻倍——这是开场和横移卡顿的主要来源之一
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = window.innerWidth;
     H = window.innerHeight;
     px = Math.max(1, Math.round(SIZE * dpr));
@@ -218,6 +221,7 @@
       if (state === "leave") { field[i].off = W + 24; field[i].lk = 1; field[i].ll = 0; }
     }
     if (state === "static") paintStatic();
+    else if (state === "idle") paintIdle();
     else loop();
   }
 
@@ -353,7 +357,7 @@
       q.px = null;
     });
     sparks = [];
-    var n = Math.round(field.length * 0.9) + 40;
+    var n = Math.round(field.length * 0.55) + 24;
     for (var i = 0; i < n; i++) {
       var sx = (rnd() * 1.6 - 0.3) * W, sy = (rnd() * 1.6 - 0.3) * H;
       sparks.push({
@@ -471,18 +475,27 @@
     }
   }
 
+  /* 落定后画面是停住的：主题切换、改窗口大小时只补画一帧 */
+  function paintIdle() {
+    if (!ctx) return;
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawIdle(performance.now());
+  }
+
   function frame(now) {
     frameReq = 0;
-    // 落定之后只有明暗在变，30fps 看不出差别，省一半绘制
-    if (state === "idle" && now - lastPaint < 32) return loop();
-    lastPaint = now;
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     var u = now - t0;
     if (state === "intro") drawIntro(now, u);
     else if (state === "enter") drawEnter(now, u);
     else if (state === "leave") drawLeave(now, u);
-    else drawIdle(now);
+    else {
+      // 落定之后只画这一张就停：不再逐帧重绘，主线程彻底空出来
+      drawIdle(now);
+      return;
+    }
     loop();
   }
 
