@@ -1,0 +1,92 @@
+/* ==========================================================================
+   nebula.css — 开场星云 · 背景闪动方块 · 切页横移
+   和 assets/js/nebula.js 配套，放在 site.css 之后。
+
+   首帧绘制前 nebula.js 会在 <html> 上写一个 data-nebula 标记：
+     intro        开场：中心方块闪三下再炸开，内容等炸开后才出现
+     enter-left   进入：正文和方块一起从右侧滑进来（整体向左）
+     enter-right  进入：整体向右
+   动画结束标记即被移除，相关规则随之失效；离场复用 body.is-leaving。
+   ========================================================================== */
+
+:root {
+  --nebula-leave: 340ms; /* 离场时长，须与 nebula.js 的 LEAVE_MS 一致 */
+  --nebula-enter: 520ms; /* 进入时正文横移归位的时长 */
+  --nebula-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --nebula-ease-in: cubic-bezier(0.6, 0, 0.9, 0.4);
+}
+
+/* ---------- 画布：铺满视口，压在暗角上面、正文下面 ---------- */
+.nebula {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 正文和常驻界面平时就带着过渡：进入时滑回原位，开场时淡入 */
+.page {
+  transition: transform var(--nebula-enter) var(--nebula-ease-out),
+    opacity 320ms var(--ease);
+}
+.chrome,
+.bottom-fade {
+  transition: opacity 600ms var(--ease);
+}
+
+/* ---------- 开场：内容先藏着，原有的入场动画按住不播 ---------- */
+html[data-nebula="intro"],
+html[data-nebula="pending"] {
+  overflow: hidden;
+}
+html[data-nebula="intro"] .page,
+html[data-nebula="intro"] .chrome,
+html[data-nebula="intro"] .bottom-fade {
+  opacity: 0;
+}
+html[data-nebula="intro"] *,
+html[data-nebula="intro"] *::before,
+html[data-nebula="intro"] *::after {
+  animation-play-state: paused !important;
+}
+/* 靠滚动触发的入场（列表行、照片）同理；标记移除时会带着各自的错峰延迟播放 */
+html[data-nebula="intro"] .row,
+html[data-nebula="intro"] .gal-item,
+html[data-nebula="intro"] .fade-up {
+  opacity: 0 !important;
+}
+
+/* ---------- 进入：正文从一侧滑进来，和方块同一个方向 ---------- */
+html[data-nebula="enter-left"],
+html[data-nebula="pending"] {
+  --nebula-x: 26vw;
+}
+html[data-nebula="enter-right"] {
+  --nebula-x: -26vw;
+}
+html[data-nebula="enter-left"] .page,
+html[data-nebula="enter-right"] .page,
+html[data-nebula="pending"] .page {
+  opacity: 0;
+  transform: translateX(var(--nebula-x));
+}
+
+/* ---------- 离场：正文和方块一起滑出去 ---------- */
+body.is-leaving .page {
+  opacity: 0;
+  transform: translateX(var(--leave-x, -70vw));
+  transition: transform var(--nebula-leave) var(--nebula-ease-in),
+    opacity 260ms var(--ease);
+}
+/* 时钟、底部图标、CONNECT 不跟着横移，只淡出。
+   !important 是为了压过它们自身的入场动画一直持有的 opacity */
+body.is-leaving .chrome,
+body.is-leaving .bottom-fade,
+body.is-leaving .nav,
+body.is-leaving .connect,
+body.is-leaving .social {
+  opacity: 0 !important;
+  transition: opacity 300ms var(--ease);
+}

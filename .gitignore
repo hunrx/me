@@ -1,0 +1,9 @@
+# 本地开发工具与文档（只在本地用，不上传）
+tools/
+启动编辑器.bat
+如何更新内容.md
+assets/js/content.js.bak
+
+# 系统杂项
+Thumbs.db
+Desktop.ini
