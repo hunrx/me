@@ -17,3 +17,29 @@
 ## 更新内容
 
 网站文字、照片、项目都写在 `assets/js/content.js` 一个文件里，改完推送即自动重新发布。
+
+## 发布
+
+仓库：https://github.com/hunrx/my-pages-site
+托管：GitHub Pages，源为 `main` 分支根目录（仓库 Settings → Pages 已配置）。
+
+改完内容后：
+
+    git add -A
+    git commit -m "更新内容"
+    git push
+
+推送后 1 分钟内自动重新构建，无需其他操作。
+
+## 目录
+
+    index.html          首页
+    photography.html    摄影
+    blog.html           文字列表
+    post.html           文章详情（?s=slug）
+    work.html           工作 / 项目列表
+    assets/css/         样式（site.css 主样式，nebula.css 摄影页）
+    assets/js/          content.js 内容数据；site.js 交互；nebula.js 摄影页效果
+    assets/img/         图片
+
+`tools/`、`启动编辑器.bat`、`如何更新内容.md` 为本地工具，已在 `.gitignore` 中排除，不会上传。
