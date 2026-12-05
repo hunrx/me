@@ -65,7 +65,7 @@
     { href: "index.html", key: "home", label: "首页" },
     { href: "photography.html", key: "photos", label: "摄影" },
     { href: "blog.html", key: "blog", label: "博客" },
-    { href: "work.html", key: "work", label: "工作" }
+    { href: "work.html", key: "work", label: "项目" }
   ];
 
   function currentKey() {

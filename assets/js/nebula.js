@@ -15,7 +15,9 @@
   var ENTER_NEAR_MS = 700; // 进入：近处的方块先停下
   var ENTER_FAR_MS = 1250; // 远处的方块后停下，拉开层次
   var FLASH_MS = 300; // 中心方块每闪一下的时间
-  var OPENING_MS = 5000; // 新文字序幕收束成方块之后，交给星云开场
+  var OPENING_FALLBACK_MS = 5000; // 序幕未触发时的兜底开场时间
+  var OPENING_REVEAL_MS = 720; // 方块落点时首页内容开始显现
+  var OPENING_TAIL_MS = 1450; // 爆散像素完成落位和明暗过渡
   var REVEAL_MS = 380; // 炸开之后多久让网站内容出现
   var INTRO_TAIL_MS = 2700; // 炸开之后多久全部落定
   var NAV_FRESH_MS = 10000; // 跳转标记的有效期
@@ -99,7 +101,9 @@
   var mode = "intro"; // intro 开场 | enter 横移进入 | pending 方向待定 | static 静态
   var state = "static"; // static 静态 | intro 开场 | enter 进入 | idle 落定 | leave 离场
   var t0 = 0, frameReq = 0, lastPaint = 0, failsafe = 0;
-  var revealed = false, started = false;
+  var revealed = false, started = false, openingBurst = false, openingFallback = 0;
+  var homeAttraction = false;
+  var pointer = { x: 0, y: 0, inside: false, lastMove: 0 };
   var enterDir = 1; // 1 = 从右侧进入、整体向左；-1 = 整体向右
   var leaveDir = 1;
   var ax = 0, ay = 0; // arc() 的输出，复用以免每帧产生大量小数组
@@ -107,6 +111,7 @@
 
   /* --------------------- 首帧之前：决定这一页怎么进来 --------------------- */
   var self = pageKey(location.href);
+  homeAttraction = self.o === 0 && !reduced;
   var prev = ssGet(KEY_FROM);
   ssSet(KEY_FROM, self);
 
@@ -175,6 +180,7 @@
   function build() {
     var rnd = mulberry32(hash(location.pathname + location.search));
     var cell = Math.min(100, Math.max(64, Math.sqrt(W * H) / 13));
+    if (homeAttraction) cell = Math.max(42, cell / 1.5); // 首页落点加倍，爆散像素直接落在这组方块上
     var keep = W < 640 ? 0.5 : 0.74;
     var cols = Math.ceil(W / cell);
     var rows = Math.ceil(H / cell);
@@ -196,6 +202,7 @@
           ph2: r3 * 6.283, sp2: 0.25 + r4 * 0.55,
           a0: 0.05 + r5 * 0.1, a1: 0.34 + 0.46 * d + r6 * 0.14,
           dx: 0, dy: 0, nx: 0, ny: 0,
+          atx: 0, aty: 0,
           dl: 0, du: 1, k: 1, phi: 0, wob: 0, gs: 0,
           eo: 0, ed: 1, ll: 0, lk: 1, off: 0,
           px: null
@@ -209,7 +216,7 @@
     fit();
     // 手机浏览器地址栏收起也会触发 resize：宽度没变、高度变化不大时只重设画布，落点不动
     var relaid = w !== W || Math.abs(h - H) >= 160 || !field.length;
-    if (relaid && state === "intro") {
+    if (relaid && (state === "intro" || openingBurst)) {
       // 开场飞到一半时改了窗口：落点按比例挪过去，接着飞，不重播
       scalePath(field, W / w, H / h);
       scalePath(sparks, W / w, H / h);
@@ -230,6 +237,8 @@
     for (var i = 0; i < list.length; i++) {
       var q = list[i];
       if ("hx" in q) { q.hx *= kx; q.hy *= ky; }
+      if ("ox" in q) { q.ox *= kx; q.oy *= ky; }
+      if ("atx" in q) { q.atx *= kx; q.aty *= ky; }
       q.dx *= kx;
       q.dy *= ky;
       q.px = null;
@@ -247,6 +256,20 @@
 
     if ("MutationObserver" in window) {
       new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    }
+    if (homeAttraction) {
+      window.addEventListener("pointermove", function (event) {
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        pointer.inside = true;
+        pointer.lastMove = performance.now();
+        if (state === "idle") loop();
+      }, { passive: true });
+      window.addEventListener("pointerleave", function () {
+        pointer.inside = false;
+        pointer.lastMove = performance.now();
+        if (state === "idle") loop();
+      }, { passive: true });
     }
     var resizeTimer = 0;
     window.addEventListener("resize", function () {
@@ -274,8 +297,10 @@
     var ex = q.dx * e, ey = q.dy * e;
     var c = Math.cos(th), s = Math.sin(th);
     var w = q.wob * Math.sin(Math.PI * p) * (1 - p);
-    ax = cx + ex * c - ey * s + q.nx * w;
-    ay = cy + ex * s + ey * c + q.ny * w;
+    var originX = typeof q.ox === "number" ? q.ox : cx;
+    var originY = typeof q.oy === "number" ? q.oy : cy;
+    ax = originX + ex * c - ey * s + q.nx * w;
+    ay = originY + ex * s + ey * c + q.ny * w;
   }
 
   function put(x, y) {
@@ -339,33 +364,43 @@
     }
   }
 
-  function startIntro() {
+  function startIntro(fromOpening, seeds) {
+    if (started) return;
+    openingBurst = !!fromOpening;
     var rnd = Math.random;
     var cx = W / 2, cy = H / 2, maxDist = Math.sqrt(cx * cx + cy * cy);
-    field.forEach(function (q) {
-      var dx = q.hx - cx, dy = q.hy - cy;
+    field.forEach(function (q, index) {
+      var seed = openingBurst && seeds && seeds[index];
+      var ox = seed ? seed.x : cx, oy = seed ? seed.y : cy;
+      var dx = q.hx - ox, dy = q.hy - oy;
+      q.ox = ox;
+      q.oy = oy;
       var dist = Math.sqrt(dx * dx + dy * dy);
       q.dx = dx;
       q.dy = dy;
       q.nx = dist ? -dy / dist : 0; // 垂直于前进方向，供中途摆动用
       q.ny = dist ? dx / dist : 0;
-      q.dl = rnd() * 240; // 出发的先后
-      q.du = 1250 + (dist / maxDist) * 420 + rnd() * 680; // 飞多久
+      q.dl = openingBurst ? rnd() * 45 : rnd() * 240; // 开场像素几乎同时出发
+      q.du = openingBurst
+        ? 650 + (dist / maxDist) * 180 + rnd() * 150
+        : 1250 + (dist / maxDist) * 420 + rnd() * 680; // 飞多久
       q.k = 2.4 + rnd() * 2.2; // 越大初速越高、收得越缓
-      q.phi = 0.22 + rnd() * 0.5; // 整团同向旋开
-      q.wob = (rnd() - 0.5) * 70;
+      q.phi = openingBurst ? 0 : 0.22 + rnd() * 0.5; // 首页直达背景落点，其它开场旋开
+      q.wob = openingBurst ? 0 : (rnd() - 0.5) * 70;
       q.gs = rnd() * 560; // 内容出现后隔多久开始变灰
       q.px = null;
     });
     sparks = [];
-    var n = Math.round(field.length * 0.55) + 24;
-    for (var i = 0; i < n; i++) {
-      var sx = (rnd() * 1.6 - 0.3) * W, sy = (rnd() * 1.6 - 0.3) * H;
-      sparks.push({
-        dx: sx - cx, dy: sy - cy, nx: 0, ny: 0,
-        dl: rnd() * 140, du: 700 + rnd() * 900, k: 2.2 + rnd() * 1.2,
-        phi: 0.3 + rnd() * 0.8, wob: 0, px: null
-      });
+    if (!openingBurst) {
+      var n = Math.round(field.length * 0.55) + 24;
+      for (var i = 0; i < n; i++) {
+        var sx = (rnd() * 1.6 - 0.3) * W, sy = (rnd() * 1.6 - 0.3) * H;
+        sparks.push({
+          dx: sx - cx, dy: sy - cy, nx: 0, ny: 0,
+          dl: rnd() * 140, du: 700 + rnd() * 900, k: 2.2 + rnd() * 1.2,
+          phi: 0.3 + rnd() * 0.8, wob: 0, px: null
+        });
+      }
     }
     started = true;
     clearTimeout(failsafe);
@@ -375,7 +410,10 @@
   }
 
   function drawIntro(now, u) {
-    if (u < BURST_AT) {
+    var launchAt = openingBurst ? 0 : BURST_AT;
+    if (openingBurst) {
+      if (u >= OPENING_REVEAL_MS) reveal();
+    } else if (u < BURST_AT) {
       drawCore(u);
     } else {
       drawShock(u - BURST_AT);
@@ -385,25 +423,27 @@
     var cx = W / 2, cy = H / 2;
     for (var i = 0; i < field.length; i++) {
       var q = field[i];
-      var p = clamp01((u - BURST_AT - q.dl) / q.du);
+      var p = clamp01((u - launchAt - q.dl) / q.du);
       if (p <= 0) continue;
       arc(q, cx, cy, p);
       // 飞行时是纯白不透明的；内容出现后各自错开时间转灰，并渐渐交棒给明暗起伏
-      var shift = smooth((u - REVEAL_AT - q.gs) / 900);
+      var shift = openingBurst
+        ? smooth((u - 280 - q.gs) / 550)
+        : smooth((u - REVEAL_AT - q.gs) / 900);
       ctx.globalAlpha = 1 + (twinkle(q, t) - 1) * shift;
       ctx.fillStyle = gray[Math.round(pal.burst + (q.g - pal.burst) * shift)];
       put(ax, ay);
     }
     for (var j = 0; j < sparks.length; j++) {
       var s = sparks[j];
-      var sp = clamp01((u - BURST_AT - s.dl) / s.du);
+      var sp = clamp01((u - launchAt - s.dl) / s.du);
       if (sp <= 0 || sp >= 1) continue;
       arc(s, cx, cy, sp);
       ctx.globalAlpha = 1 - smooth((sp - 0.42) / 0.58);
       ctx.fillStyle = gray[pal.burst];
       put(ax, ay);
     }
-    if (u >= BURST_AT + INTRO_TAIL_MS) state = "idle";
+    if (u >= (openingBurst ? OPENING_TAIL_MS : BURST_AT + INTRO_TAIL_MS)) state = "idle";
   }
 
   function startEnter(dir) {
@@ -456,12 +496,30 @@
 
   function drawIdle(now) {
     var t = now / 1000;
+    var elapsed = lastPaint ? Math.max(0, Math.min(80, now - lastPaint)) : 16;
+    var follow = 1 - Math.exp(-elapsed / 110);
+    var moving = false;
+    lastPaint = now;
     for (var i = 0; i < field.length; i++) {
       var q = field[i];
+      var tx = 0, ty = 0;
+      if (homeAttraction && pointer.inside) {
+        var dx = pointer.x - q.hx, dy = pointer.y - q.hy;
+        var distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance > 0 && distance < 200) {
+          var pull = 32 * Math.pow(1 - distance / 200, 2);
+          tx = dx / distance * pull;
+          ty = dy / distance * pull;
+        }
+      }
+      q.atx += (tx - q.atx) * follow;
+      q.aty += (ty - q.aty) * follow;
+      if (Math.abs(tx - q.atx) > 0.2 || Math.abs(ty - q.aty) > 0.2) moving = true;
       ctx.globalAlpha = twinkle(q, t);
       ctx.fillStyle = gray[q.g];
-      put(q.hx, q.hy);
+      put(q.hx + q.atx, q.hy + q.aty);
     }
+    return moving;
   }
 
   function paintStatic() {
@@ -494,7 +552,8 @@
     else if (state === "leave") drawLeave(now, u);
     else {
       // 落定之后只画这一张就停：不再逐帧重绘，主线程彻底空出来
-      drawIdle(now);
+      var moving = drawIdle(now);
+      if (homeAttraction && (moving || (pointer.inside && now - pointer.lastMove < 180))) loop();
       return;
     }
     loop();
@@ -534,8 +593,11 @@
         root.removeAttribute("data-nebula");
         startEnter(enterDir);
       } else {
-        if (mode === "intro" && self.o === 0) setTimeout(startIntro, OPENING_MS);
-        else startIntro();
+        if (mode === "intro" && self.o === 0) {
+          openingFallback = setTimeout(function () { startIntro(false); }, OPENING_FALLBACK_MS);
+        } else {
+          startIntro(false);
+        }
       }
     } catch (err) {
       // 出了任何错都以内容为重：撤标记、撤画布，网站照常可用
@@ -546,6 +608,17 @@
 
   window.Nebula = {
     LEAVE_MS: LEAVE_MS,
+    getOpeningTargets: function () {
+      if (mode !== "intro" || self.o !== 0) return [];
+      return field.map(function (q) { return { x: q.hx, y: q.hy }; });
+    },
+    startOpeningBurst: function (seeds) {
+      if (mode !== "intro" || self.o !== 0 || started) return false;
+      clearTimeout(openingFallback);
+      openingFallback = 0;
+      startIntro(true, seeds || []);
+      return true;
+    },
     /* 往后的页面（导航里更靠右的）向左走，往回的向右走 */
     direction: function (href) {
       return orderOf(pageKey(href)) < orderOf(self) ? -1 : 1;
