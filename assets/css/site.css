@@ -1273,9 +1273,6 @@ button {
   animation: marquee var(--dur, 72s) linear infinite;
   will-change: transform;
 }
-.flow:hover .flow-row {
-  animation-play-state: paused;
-}
 @keyframes marquee {
   from {
     transform: translate3d(0, 0, 0);
@@ -1299,9 +1296,11 @@ button {
   filter: grayscale(1) contrast(1.02) brightness(0.94);
   transition: filter 1.1s var(--ease), transform 1.4s var(--ease);
 }
-.flow-item:hover img {
-  filter: grayscale(0) saturate(1.15) contrast(1.05) brightness(1.03);
-  transform: scale(1.06);
+@media (hover: hover) and (pointer: fine) {
+  .flow-item:hover img {
+    filter: grayscale(0) saturate(1.15) contrast(1.05) brightness(1.03);
+    transform: scale(1.06);
+  }
 }
 
 @media (max-width: 900px) {

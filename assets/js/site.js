@@ -526,10 +526,17 @@
 
     var items = [];
     SERIES.forEach(function (s) {
+      var places = (s.place || "").split(" · ");
       (s.images || []).forEach(function (src, k) {
-        items.push({ src: src, title: s.title, year: s.year, k: k });
+        items.push({ src: src, title: s.title, place: places[k] || places[0] || "", year: s.year, k: k });
       });
     });
+    for (var i = items.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var item = items[i];
+      items[i] = items[j];
+      items[j] = item;
+    }
 
     var cols = 0;
 
@@ -546,11 +553,12 @@
         return '<div class="gal-col">' + b.map(function (o) {
           var it = o.it;
           var ratio = GAL_RATIOS[o.i % GAL_RATIOS.length];
+          var label = it.place + " · " + it.year;
           return '<figure class="gal-item">' +
-            '<button class="photo-open" type="button" aria-label="打开大图：' + it.title + '，第 ' + (it.k + 1) + ' 张" data-photo-caption="' + it.title + ' · ' + it.year + ' · ' + (it.k + 1) + '/3" style="aspect-ratio:' + ratio + '">' +
-              '<img src="assets/img/' + it.src + '" alt="' + it.title + " 第 " + (it.k + 1) + ' 张" loading="lazy" decoding="async" draggable="false">' +
+            '<button class="photo-open" type="button" aria-label="打开大图：' + label + '" data-photo-caption="' + label + '" style="aspect-ratio:' + ratio + '">' +
+              '<img src="assets/img/' + it.src + '" alt="' + label + '" loading="lazy" decoding="async" draggable="false">' +
             "</button>" +
-            '<figcaption class="gal-cap">' + it.title + " · " + it.year + "</figcaption>" +
+            '<figcaption class="gal-cap">' + label + "</figcaption>" +
           "</figure>";
         }).join("") + "</div>";
       }).join("") + "</div>";
