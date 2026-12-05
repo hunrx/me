@@ -178,9 +178,8 @@
 
     var brand = document.createElement("div");
     brand.className = "site-brand";
-    brand.setAttribute("aria-label", "漫行不知年 · Years Unmarked");
-    brand.innerHTML = '<span class="site-brand-zh" lang="zh-Hant">漫行不知年</span>' +
-      '<span class="site-brand-en">Years Unmarked</span>';
+    brand.setAttribute("aria-label", "漫行不知年-HUN");
+    brand.innerHTML = '<span class="site-brand-zh" lang="zh-CN">漫行不知年-HUN</span>';
     document.body.appendChild(brand);
 
     var btn = document.createElement("button");
