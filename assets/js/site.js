@@ -172,11 +172,9 @@
   /* ------------------------ CONNECT / 社交按钮 ------------------------ */
   function buildConnect() {
     // HTML 里可能残留上次渲染的节点，先清掉再重建，保证事件一定绑上
-    $$(".site-brand, .connect, .social, .social-toast").forEach(function (el) { el.remove(); });
+    $$(".site-brand, .connect, .social").forEach(function (el) { el.remove(); });
 
     var email = cfg("email", "hunr@me.com");
-    var wa = cfg("whatsapp", "8613800000000");
-    var wx = cfg("wechat", "hunr_design");
 
     var brand = document.createElement("div");
     brand.className = "site-brand";
@@ -197,20 +195,16 @@
     box.className = "social";
     box.id = "social";
     box.innerHTML =
-      '<button class="social-btn" type="button" data-act="wechat" aria-label="WeChat">' +
+      '<span class="social-btn social-btn--passive" role="img" aria-label="WeChat">' +
         svg("wechat") + '<span class="social-name">WeChat</span>' +
-      "</button>" +
-      '<a class="social-btn" href="https://wa.me/' + wa + '" target="_blank" rel="noopener" aria-label="WhatsApp">' +
+      "</span>" +
+      '<span class="social-btn social-btn--passive" role="img" aria-label="WhatsApp">' +
         svg("whatsapp") + '<span class="social-name">WhatsApp</span>' +
-      "</a>" +
+      "</span>" +
       '<a class="social-btn" href="mailto:' + email + '" aria-label="Email">' +
         svg("mail") + '<span class="social-name">Email</span>' +
       "</a>";
     document.body.appendChild(box);
-
-    var toast = document.createElement("div");
-    toast.className = "social-toast";
-    document.body.appendChild(toast);
 
     var isOpen = false;
     function setOpen(v) {
@@ -234,18 +228,6 @@
       if (e.key === "Escape" && isOpen) setOpen(false);
     });
 
-    box.querySelector('[data-act="wechat"]').addEventListener("click", function () {
-      var done = function () {
-        toast.textContent = "WECHAT · " + wx;
-        toast.classList.add("show");
-        setTimeout(function () { toast.classList.remove("show"); }, 1800);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(wx).then(done, done);
-      } else {
-        done();
-      }
-    });
   }
 
   /* ------------------------------ 时钟 ------------------------------ */

@@ -42,9 +42,6 @@ const SITE = {
   // 时区固定为北京时间；改成 null 则使用访客本地时间
   timezone: "Asia/Shanghai",
   email: "hunr@me.com",
-  // CONNECT 展开后的三个圆钮，改成你自己的
-  wechat: "hunr_design",
-  whatsapp: "8613800000000",
 };
 
 /* ---------------- 摄影 ---------------- */

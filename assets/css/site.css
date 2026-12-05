@@ -277,7 +277,7 @@ button {
   align-items: center;
   justify-content: center;
   vertical-align: -0.2em;
-  margin: 0 0.28em;
+  margin: 0 0.28em 0 1.5em;
   padding: 0;
   border: 0;
   background: none;
@@ -1615,8 +1615,11 @@ html.cursor-active .cross {
 .social.open .social-btn:nth-child(3) {
   transition-delay: 0.16s;
 }
-.social.open .social-btn:hover {
+.social.open a.social-btn:hover {
   transform: translateY(-3px) scale(1.05);
+}
+.social-btn--passive {
+  cursor: default;
 }
 .social-btn,
 .social-btn:link,
@@ -1642,29 +1645,9 @@ html.cursor-active .cross {
   opacity: 0.62;
   white-space: nowrap;
 }
-.social-toast {
-  position: fixed;
-  left: 50%;
-  top: 130px;
-  transform: translateX(-50%);
-  z-index: 61;
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  color: var(--dim);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s var(--ease);
-}
-.social-toast.show {
-  opacity: 1;
-}
 @media (max-width: 720px) {
   .social {
     top: 48px;
     gap: 12px;
-  }
-  .social-toast {
-    top: 124px;
   }
 }
