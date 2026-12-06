@@ -4,7 +4,7 @@
 
 纯静态站点（HTML + CSS + 原生 JS），无构建步骤，任何静态托管都能直接部署。
 
-线上地址：https://hunrx.github.io/me/
+线上地址：https://syrvad.github.io/me/
 
 ## 本地预览
 
@@ -20,7 +20,7 @@
 
 ## 发布
 
-仓库：https://github.com/hunrx/me
+仓库：https://github.com/syrvad/me
 托管：GitHub Pages，源为 `main` 分支根目录（仓库 Settings → Pages 已配置）。
 
 改完内容后：
