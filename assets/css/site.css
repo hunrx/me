@@ -196,11 +196,6 @@ button {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
-.clock .sec {
-  display: inline-block;
-  min-width: 1.2em;
-  color: var(--dim);
-}
 .chrome .in {
   animation: chromeIn 1.4s var(--ease) both;
 }
@@ -238,7 +233,7 @@ button {
 
 /* ---------- home: the paragraph ---------- */
 .lede {
-  font-size: 17px;
+  font-size: 16px;
   line-height: 2.02;
   color: var(--body);
   letter-spacing: 0.012em;
@@ -266,11 +261,6 @@ button {
     opacity: 1;
     filter: blur(0);
   }
-}
-.lede .name {
-  color: var(--fg);
-  font-weight: 500;
-  letter-spacing: 0.02em;
 }
 .lang-btn {
   display: inline-flex;
@@ -1023,6 +1013,11 @@ button {
   letter-spacing: 0.04em;
   opacity: 0.55;
 }
+.dock-label {
+  display: inline-block;
+  transform-origin: left center;
+  transition: transform 0.32s var(--ease);
+}
 .dock-item:hover {
   color: var(--fg);
   transform: translateY(-1px);
@@ -1033,6 +1028,9 @@ button {
   transform: translateY(-1px);
   text-shadow: 0 0 18px color-mix(in srgb, var(--fg) 34%, transparent),
     0 0 2px color-mix(in srgb, var(--fg) 26%, transparent);
+}
+.dock-item[aria-current="page"] .dock-label {
+  transform: scale(1.05);
 }
 .dock-item:focus-visible {
   outline: 1px solid var(--line-strong);
@@ -1111,7 +1109,7 @@ button {
     font-size: 15.5px;
   }
   .lede {
-    font-size: 16px;
+    font-size: 15px;
     line-break: strict;
     text-wrap: pretty;
   }
@@ -1182,34 +1180,6 @@ button {
    首页扩展：录屏红点 · 单屏布局 · 单行黑白流动带
    ========================================================================== */
 
-/* 录制红点（iPhone 录屏样式） */
-.chrome .recwrap {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.rec {
-  display: block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ff3b30;
-  box-shadow: 0 0 6px rgba(255, 59, 48, 0.55);
-  animation: recPulse 2.6s ease-out infinite;
-  flex: none;
-}
-@keyframes recPulse {
-  0% {
-    box-shadow: 0 0 6px rgba(255, 59, 48, 0.55), 0 0 0 0 rgba(255, 59, 48, 0.4);
-  }
-  65% {
-    box-shadow: 0 0 6px rgba(255, 59, 48, 0.55), 0 0 0 7px rgba(255, 59, 48, 0);
-  }
-  100% {
-    box-shadow: 0 0 6px rgba(255, 59, 48, 0.55), 0 0 0 0 rgba(255, 59, 48, 0);
-  }
-}
-
 /* 单屏：文字 → 索引 → 一行影像 → 大段留白 */
 .page--home {
   min-height: 100vh;
@@ -1225,6 +1195,9 @@ button {
 }
 .lede .line {
   display: block;
+}
+.lede .no-wrap {
+  white-space: nowrap;
 }
 .lede .lede-phrase {
   display: inline-block;
@@ -1332,9 +1305,6 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .flow-row {
-    animation: none;
-  }
-  .rec {
     animation: none;
   }
 }

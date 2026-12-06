@@ -36,8 +36,8 @@
    ========================================================================== */
 
 const SITE = {
-  name: "Hunr",
-  nameEn: "Hunr",
+  name: "漫行不知年",
+  nameEn: "YEARS UNMARKED",
   city: "深圳",
   // 时区固定为北京时间；改成 null 则使用访客本地时间
   timezone: "Asia/Shanghai",

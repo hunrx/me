@@ -1,6 +1,6 @@
-# Hunr 的个人网站
+# 漫行不知年的个人网站
 
-建筑师 / 摄影师 / 作者的个人主页，含首页、摄影、文字、工作四个板块。
+建筑师 / 摄影师 / 作者的个人主页，含首页、摄影、博客、项目四个板块。
 
 纯静态站点（HTML + CSS + 原生 JS），无构建步骤，任何静态托管都能直接部署。
 
@@ -35,9 +35,9 @@
 
     index.html          首页
     photography.html    摄影
-    blog.html           文字列表
+    blog.html           博客列表
     post.html           文章详情（?s=slug）
-    work.html           工作 / 项目列表
+    work.html           项目列表
     assets/css/         样式（site.css 主样式，nebula.css 摄影页）
     assets/js/          content.js 内容数据；site.js 交互；nebula.js 摄影页效果
     assets/img/         图片

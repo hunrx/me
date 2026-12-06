@@ -77,8 +77,8 @@
     return "";
   }
 
-  /* 把那条线摆到当前页标签的首字下面。
-     线是 1px 宽 + scaleX 拉伸，只走合成层，不触发排版。
+  /* 把红线精确放到当前页标签首字下面。
+     线只通过 transform 缩放与移动，不触发排版。
      从上一页过来时，线会从上一个标签滑到当前标签。 */
   function positionInk() {
     var host = $("#nav");
@@ -93,11 +93,18 @@
     if (cur < 0) { ink.style.opacity = "0"; return; }
 
     var hr = host.getBoundingClientRect();
-    function tf(i) {
+    function tf(i, wasSelected) {
       var label = items[i].querySelector(".dock-label");
       var r = label ? label.getBoundingClientRect() : items[i].getBoundingClientRect();
+      if (label && label.firstChild && label.firstChild.nodeType === 3 && label.firstChild.nodeValue.length) {
+        var range = document.createRange();
+        range.setStart(label.firstChild, 0);
+        range.setEnd(label.firstChild, 1);
+        r = range.getBoundingClientRect();
+      }
       var x = r.left - hr.left - host.clientLeft;
-      var firstCharWidth = parseFloat(getComputedStyle(items[i]).fontSize) || 13;
+      var labelScale = items[i].getAttribute("aria-current") === "page" || wasSelected ? 1.05 : 1;
+      var firstCharWidth = (parseFloat(getComputedStyle(items[i]).fontSize) || 13) * labelScale;
       return "translate3d(" + x.toFixed(2) + "px,0,0) scaleX(" +
         firstCharWidth.toFixed(2) + ")";
     }
@@ -107,7 +114,7 @@
     if (prev >= 0 && prev !== cur && items[prev]) {
       // 先无过渡地落到上一页的位置，再放开过渡滑过来
       ink.style.transition = "none";
-      ink.style.transform = tf(prev);
+      ink.style.transform = tf(prev, true);
       void ink.offsetWidth;
       ink.style.transition = "";
       requestAnimationFrame(function () {
@@ -134,7 +141,6 @@
     NAV.forEach(function (n) {
       var num = counts[n.key] ? '<span class="n">' + pad2(counts[n.key]) + "</span>" : "";
       html += '<a class="dock-item" href="' + n.href + '"' +
-        (n.key === cur ? ' aria-current="page"' : "") +
         ' aria-label="' + n.label + (counts[n.key] ? " " + counts[n.key] : "") + '">' +
         '<span class="dock-label">' + n.label + "</span>" + num + "</a>";
     });
@@ -145,6 +151,10 @@
     host.className = "nav";
     host.setAttribute("aria-label", "主导航");
     host.innerHTML = html;
+    var currentItem = null;
+    $$(".dock-item", host).forEach(function (item, i) {
+      if (NAV[i].key === cur) currentItem = item;
+    });
 
     if (!$(".bottom-fade")) {
       var bf = document.createElement("div");
@@ -160,14 +170,20 @@
       applyTheme(next);
     });
 
-    positionInk();
+    function activateCurrent() {
+      if (currentItem) currentItem.setAttribute("aria-current", "page");
+      positionInk();
+    }
+    requestAnimationFrame(activateCurrent);
     var rt = 0;
     window.addEventListener("resize", function () {
       clearTimeout(rt);
       rt = setTimeout(positionInk, 120);
     }, { passive: true });
     // 字体晚到会改变标签宽度，加载完再量一次
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(positionInk);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { requestAnimationFrame(positionInk); });
+    }
   }
 
   /* ------------------------ CONNECT / 社交按钮 ------------------------ */
@@ -251,38 +267,33 @@
   function clockParts() {
     var tz = cfg("timezone", null);
     var now = new Date();
-    if (!tz) return { h: pad(now.getHours()), m: pad(now.getMinutes()), s: pad(now.getSeconds()), d: now };
+    var local = { d: pad(now.getDate()), h: pad(now.getHours()) };
+    if (!tz) return local;
     try {
-      var fmt = new Intl.DateTimeFormat("en-GB", {
-        timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      var fmt = new Intl.DateTimeFormat("zh-CN", {
+        timeZone: tz, day: "2-digit", hour: "2-digit", hourCycle: "h23"
       });
       var p = fmt.formatToParts(now);
       var o = {};
       p.forEach(function (x) { o[x.type] = x.value; });
-      return { h: o.hour, m: o.minute, s: o.second, d: now };
+      return { d: o.day || local.d, h: o.hour || local.h };
     } catch (e) {
-      return { h: pad(now.getHours()), m: pad(now.getMinutes()), s: pad(now.getSeconds()), d: now };
+      return local;
     }
   }
 
   function initClock() {
     var el = $("#clock");
     if (!el) return;
-    // 只改两段文本节点，不再每秒重建 innerHTML
-    var main = document.createTextNode("--:--");
-    var sec = document.createElement("span");
-    sec.className = "sec";
-    el.textContent = "";
-    el.appendChild(main);
-    el.appendChild(sec);
+    // 页面顶部只显示日期与小时；下一次变化最早也在一分钟后。
     function tick() {
       if (document.hidden) return;
       var t = clockParts();
-      if (main.nodeValue !== t.h + ":" + t.m) main.nodeValue = t.h + ":" + t.m;
-      sec.textContent = ":" + t.s;
+      var value = t.d + "日" + t.h + "时";
+      if (el.textContent !== value) el.textContent = value;
     }
     tick();
-    setInterval(tick, 1000);
+    setInterval(tick, 60000);
   }
   initClock();
 
