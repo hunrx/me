@@ -986,8 +986,8 @@ button {
   left: 0;
   bottom: 5px;
   width: 1px;
-  height: 1.5px;
-  background: var(--fg);
+  height: 2.5px;
+  background: var(--red);
   transform-origin: 0 50%;
   transform: translate3d(0, 0, 0) scaleX(0);
   transition: transform 0.5s var(--ease), opacity 0.25s var(--ease);
@@ -1514,9 +1514,12 @@ html.cursor-active .cross {
   letter-spacing: .14em;
 }
 .site-brand-en {
+  display: block;
   color: var(--dim);
-  font: 400 8px/1.35 var(--mono);
-  letter-spacing: .16em;
+  font: 500 8px/1.35 var(--sans);
+  letter-spacing: .14em;
+  white-space: nowrap;
+  transform-origin: center;
 }
 
 /* 底部渐隐，保证无 dock 的图标在图片上仍可读 */
@@ -1558,7 +1561,7 @@ html.cursor-active .cross {
   }
   .site-brand { top: 8px; gap: 2px; }
   .site-brand-zh { font-size: 11px; letter-spacing: .12em; }
-  .site-brand-en { font-size: 7.5px; letter-spacing: .13em; }
+  .site-brand-en { font-size: 7.5px; letter-spacing: .12em; }
   /* 手机上没有独立显卡可用，颗粒的位移动画省掉，纹理留着 */
   .grain {
     animation: none;

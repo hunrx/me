@@ -77,7 +77,7 @@
     return "";
   }
 
-  /* 把那条线摆到当前页的标签下面。
+  /* 把那条线摆到当前页标签的首字下面。
      线是 1px 宽 + scaleX 拉伸，只走合成层，不触发排版。
      从上一页过来时，线会从上一个标签滑到当前标签。 */
   function positionInk() {
@@ -94,11 +94,12 @@
 
     var hr = host.getBoundingClientRect();
     function tf(i) {
-      var r = items[i].getBoundingClientRect();
+      var label = items[i].querySelector(".dock-label");
+      var r = label ? label.getBoundingClientRect() : items[i].getBoundingClientRect();
       var x = r.left - hr.left - host.clientLeft;
-      // 两端各留 2px，线比文字略短一点才不显得压字
-      return "translate3d(" + (x + 2).toFixed(2) + "px,0,0) scaleX(" +
-        Math.max(0, r.width - 4).toFixed(2) + ")";
+      var firstCharWidth = parseFloat(getComputedStyle(items[i]).fontSize) || 13;
+      return "translate3d(" + x.toFixed(2) + "px,0,0) scaleX(" +
+        firstCharWidth.toFixed(2) + ")";
     }
 
     var prev = -1;
@@ -135,7 +136,7 @@
       html += '<a class="dock-item" href="' + n.href + '"' +
         (n.key === cur ? ' aria-current="page"' : "") +
         ' aria-label="' + n.label + (counts[n.key] ? " " + counts[n.key] : "") + '">' +
-        "<span>" + n.label + "</span>" + num + "</a>";
+        '<span class="dock-label">' + n.label + "</span>" + num + "</a>";
     });
     html += '<span class="dock-sep" aria-hidden="true"></span>';
     html += '<button class="dock-theme" type="button" aria-label="切换明暗">' +
@@ -178,9 +179,24 @@
 
     var brand = document.createElement("div");
     brand.className = "site-brand";
-    brand.setAttribute("aria-label", "漫行不知年-HUN");
-    brand.innerHTML = '<span class="site-brand-zh" lang="zh-CN">漫行不知年-HUN</span>';
+    brand.setAttribute("aria-label", "漫行不知年 · YEARS UNMARKED");
+    brand.innerHTML = '<span class="site-brand-zh" lang="zh-CN">漫行不知年</span>' +
+      '<span class="site-brand-en" lang="en">YEARS UNMARKED</span>';
     document.body.appendChild(brand);
+
+    function alignBrandLines() {
+      var zh = $(".site-brand-zh", brand);
+      var en = $(".site-brand-en", brand);
+      if (!zh || !en) return;
+      var width = zh.getBoundingClientRect().width;
+      var englishWidth = en.getBoundingClientRect().width;
+      if (!width || !englishWidth) return;
+      brand.style.width = width.toFixed(2) + "px";
+      en.style.transform = "scaleX(" + (width / englishWidth).toFixed(4) + ")";
+    }
+    requestAnimationFrame(alignBrandLines);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignBrandLines);
+    window.addEventListener("resize", alignBrandLines, { passive: true });
 
     var btn = document.createElement("button");
     btn.className = "connect";

@@ -22,7 +22,7 @@
   opacity: 1;
 }
 html[data-nebula="intro"] .opening { display: flex; }
-html[data-nebula="intro"] .opening-caret { animation-play-state: running !important; }
+html[data-nebula="intro"] .opening-caret { animation: opening-blink .5s steps(1,end) infinite !important; }
 .opening-title {
   position: absolute;
   left: 50%;
@@ -40,6 +40,9 @@ html[data-nebula="intro"] .opening-caret { animation-play-state: running !import
 }
 .opening-char {
   display: inline-block;
+  font-family: inherit;
+  font-weight: inherit;
+  font-style: normal;
   transform-origin: center center;
   will-change: transform, opacity;
 }
@@ -50,7 +53,7 @@ html[data-nebula="intro"] .opening-caret { animation-play-state: running !import
   margin-left: .14em;
   align-self: center;
   vertical-align: 0;
-  background: var(--fg);
+  background: var(--red);
   animation: opening-blink .5s steps(1,end) infinite;
   will-change: opacity, transform;
 }

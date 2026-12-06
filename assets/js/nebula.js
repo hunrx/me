@@ -100,7 +100,7 @@
   var pal = { burst: 255, far: 112, near: 198 };
   var mode = "intro"; // intro 开场 | enter 横移进入 | pending 方向待定 | static 静态
   var state = "static"; // static 静态 | intro 开场 | enter 进入 | idle 落定 | leave 离场
-  var t0 = 0, frameReq = 0, lastPaint = 0, failsafe = 0;
+  var t0 = 0, frameReq = 0, lastPaint = 0, lastIdleFrame = 0, failsafe = 0;
   var revealed = false, started = false, openingBurst = false, openingFallback = 0;
   var homeAttraction = false;
   var pointer = { x: 0, y: 0, inside: false, lastMove: 0 };
@@ -201,6 +201,9 @@
           ph: r1 * 6.283, sp: 0.9 + r2 * 2.4,
           ph2: r3 * 6.283, sp2: 0.25 + r4 * 0.55,
           a0: 0.05 + r5 * 0.1, a1: 0.34 + 0.46 * d + r6 * 0.14,
+          sizeAmp: r5 > 0.76 ? 0.08 + r6 * 0.08 : 0,
+          sizePh: r1 * 6.283, sizeSp: 0.45 + r4 * 0.8,
+          tonePh: r3 * 6.283, toneSp: 0.35 + r2 * 0.7,
           dx: 0, dy: 0, nx: 0, ny: 0,
           atx: 0, aty: 0,
           dl: 0, du: 1, k: 1, phi: 0, wob: 0, gs: 0,
@@ -305,6 +308,13 @@
 
   function put(x, y) {
     ctx.fillRect(Math.round(x * dpr), Math.round(y * dpr), px, px);
+  }
+
+  function putScaled(x, y, scale) {
+    var size = px * scale;
+    var cx = Math.round(x * dpr + px / 2);
+    var cy = Math.round(y * dpr + px / 2);
+    ctx.fillRect(Math.round(cx - size / 2), Math.round(cy - size / 2), size, size);
   }
 
   /* 横移用：走得快时拉成一段速度线，慢下来又缩回方块 */
@@ -515,9 +525,12 @@
       q.atx += (tx - q.atx) * follow;
       q.aty += (ty - q.aty) * follow;
       if (Math.abs(tx - q.atx) > 0.2 || Math.abs(ty - q.aty) > 0.2) moving = true;
+      var sizePulse = q.sizeAmp * (0.5 + 0.5 * Math.sin(q.sizePh + t * q.sizeSp));
+      var toneShift = Math.sin(q.tonePh + t * q.toneSp) * (8 + 14 * q.d);
+      var tone = Math.max(0, Math.min(255, Math.round(q.g + toneShift)));
       ctx.globalAlpha = twinkle(q, t);
-      ctx.fillStyle = gray[q.g];
-      put(q.hx + q.atx, q.hy + q.aty);
+      ctx.fillStyle = gray[tone];
+      putScaled(q.hx + q.atx, q.hy + q.aty, 1 + sizePulse);
     }
     return moving;
   }
@@ -544,6 +557,11 @@
 
   function frame(now) {
     frameReq = 0;
+    if (state === "idle" && now - lastIdleFrame < 1000 / 24) {
+      loop();
+      return;
+    }
+    if (state === "idle") lastIdleFrame = now;
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     var u = now - t0;
@@ -551,9 +569,9 @@
     else if (state === "enter") drawEnter(now, u);
     else if (state === "leave") drawLeave(now, u);
     else {
-      // 落定之后只画这一张就停：不再逐帧重绘，主线程彻底空出来
-      var moving = drawIdle(now);
-      if (homeAttraction && (moving || (pointer.inside && now - pointer.lastMove < 180))) loop();
+      // 静止页保持低帧率的细微像素呼吸，页面内容本身不触发布局。
+      drawIdle(now);
+      if (state === "idle") loop();
       return;
     }
     loop();
